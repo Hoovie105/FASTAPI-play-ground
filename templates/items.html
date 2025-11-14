@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Items</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<h1>My Items</h1>
+
+<button onclick="logout()">Logout</button>
+
+<h2>Create Item</h2>
+<form id="createForm">
+    <input type="text" id="title" placeholder="Title" required>
+    <input type="text" id="description" placeholder="Description">
+    <button type="submit">Create</button>
+</form>
+
+<h2>Items List</h2>
+<ul id="itemsList"></ul>
+
+<script>
+async function loadItems() {
+    const token = localStorage.getItem("token");
+    if (!token) {
+        window.location.href = "/login";
+        return;
+    }
+
+    const res = await fetch("/items", {
+        headers: { "Authorization": "Bearer " + token }
+    });
+
+    if (res.status === 401) {
+        alert("Session expired. Please login again.");
+        localStorage.removeItem("token");
+        window.location.href = "/login";
+        return;
+    }
+
+    const items = await res.json();
+    const list = document.getElementById("itemsList");
+    list.innerHTML = "";
+
+    items.forEach(i => {
+        const li = document.createElement("li");
+        li.textContent = `${i.title} - ${i.description || ""} `;
+
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.onclick = async () => {
+            const newTitle = prompt("New title:", i.title);
+            const newDesc = prompt("New description:", i.description || "");
+            if (newTitle !== null) {
+                await updateItem(i.id, newTitle, newDesc);
+            }
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "Delete";
+        delBtn.onclick = () => deleteItem(i.id);
+
+        li.appendChild(editBtn);
+        li.appendChild(delBtn);
+        list.appendChild(li);
+    });
+}
+
+async function createItem() {
+    const token = localStorage.getItem("token");
+    const title = document.getElementById("title").value;
+    const description = document.getElementById("description").value;
+
+    const res = await fetch("/items", {
+        method: "POST",
+        headers: {
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ title, description })
+    });
+
+    if (res.status === 401) {
+        alert("Session expired. Please login again.");
+        localStorage.removeItem("token");
+        window.location.href = "/login";
+        return;
+    }
+
+    document.getElementById("title").value = "";
+    document.getElementById("description").value = "";
+    loadItems();
+}
+
+async function updateItem(id, title, description) {
+    const token = localStorage.getItem("token");
+
+    const res = await fetch("/items/" + id, {
+        method: "PUT",
+        headers: {
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ title, description })
+    });
+
+    if (res.status === 401) {
+        alert("Session expired. Please login again.");
+        localStorage.removeItem("token");
+        window.location.href = "/login";
+        return;
+    }
+
+    loadItems();
+}
+
+async function deleteItem(id) {
+    const token = localStorage.getItem("token");
+    const res = await fetch("/items/" + id, {
+        method: "DELETE",
+        headers: { "Authorization": "Bearer " + token }
+    });
+
+    if (res.status === 401) {
+        alert("Session expired. Please login again.");
+        localStorage.removeItem("token");
+        window.location.href = "/login";
+        return;
+    }
+
+    loadItems();
+}
+
+function logout() {
+    localStorage.removeItem("token");
+    window.location.href = "/login";
+}
+
+document.getElementById("createForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    createItem();
+});
+
+loadItems();
+</script>
+</body>
+</html>

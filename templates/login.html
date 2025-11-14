@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<h1>Login</h1>
+<form id="loginForm">
+    <label>Email:</label><br>
+    <input type="email" id="email" required><br>
+    <label>Password:</label><br>
+    <input type="password" id="password" required><br><br>
+    <button type="submit">Login</button>
+</form>
+<p>No account? <a href="/register">Register</a></p>
+
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    const formData = new URLSearchParams();
+    formData.append("username", email);
+    formData.append("password", password);
+
+    const res = await fetch("/auth/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData
+    });
+
+    if (res.status === 200) {
+        const data = await res.json();
+        localStorage.setItem("token", data.access_token);
+        alert("Login successful!");
+        window.location.href = "/items-ui";
+    } else {
+        const err = await res.json();
+        alert("Error: " + err.detail);
+    }
+});
+</script>
+</body>
+</html>
